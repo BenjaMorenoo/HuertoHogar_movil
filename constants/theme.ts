@@ -5,26 +5,32 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
 export const Colors = {
   light: {
     text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
+    // default app background adjusted to the provided soft white
+    background: '#F7F7F7',
+    tint: '#0a7ea4',
     icon: '#687076',
     tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    tabIconSelected: '#0a7ea4',
   },
   dark: {
     text: '#ECEDEE',
     background: '#151718',
-    tint: tintColorDark,
+    tint: '#fff',
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    tabIconSelected: '#fff',
   },
+};
+
+// Brand colors requested in the design brief
+export const BrandColors = {
+  backgroundPrimary: '#F7F7F7',
+  emerald: '#2E8B57',
+  mustard: '#FFD700',
+  lightBrown: '#8B4513',
 };
 
 export const Fonts = Platform.select({
