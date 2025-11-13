@@ -10,6 +10,7 @@ export type Product = {
   organic?: boolean;
   sustainablePractices?: string[];
   suggestedRecipe?: string;
+  image?: string;
 };
 
 export const PRODUCTS: Product[] = [

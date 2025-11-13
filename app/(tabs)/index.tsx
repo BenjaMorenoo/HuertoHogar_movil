@@ -1,25 +1,55 @@
+import { getProducts } from '@/app/lib/products';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import ProductCard from '@/components/ui/product-card';
-import { CATEGORIES, PRODUCTS } from '@/data/products';
+import { CATEGORIES } from '@/data/products';
 import { Image } from 'expo-image';
-import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 export default function HomeScreen() {
   const [category, setCategory] = useState<string>('Todas');
+  const [search, setSearch] = useState<string>('');
+  const [products, setProducts] = useState<any[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const filtered = useMemo(() => {
-    if (category === 'Todas') return PRODUCTS;
-    return PRODUCTS.filter((p) => p.category === category);
-  }, [category]);
+  async function loadProducts() {
+    const list = await getProducts();
+    setProducts(list);
+  }
+
+  React.useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const onRefresh = React.useCallback(async () => {
+    setRefreshing(true);
+    await loadProducts();
+    setRefreshing(false);
+  }, []);
+
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = products;
+    if (category !== 'Todas') list = list.filter((p) => p.category === category);
+    if (!q) return list;
+    return list.filter((p) => {
+      const name = (p.name || '').toLowerCase();
+      const desc = (p.description || '').toLowerCase();
+      return name.includes(q) || desc.includes(q);
+    });
+  }, [category, search, products]);
 
   return (
     <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
+      headerBackgroundColor={{ light: '#ffffffff', dark: '#1D3D47' }}
       headerImage={
-        <Image source={require('@/assets/images/partial-react-logo.png')} style={{ width: 260, height: 160 }} />
+        <Image
+          source={require('@/assets/images/logo.png')}
+          style={{ width: '100%', height: '100%', alignSelf: 'center' }}
+          contentFit="contain"
+        />
       }
     >
       <ThemedView style={styles.header}>
@@ -28,6 +58,19 @@ export default function HomeScreen() {
       </ThemedView>
 
       <ThemedView style={styles.filterBar}>
+        <View style={styles.searchRow}>
+          <View style={styles.searchInputRow}>
+            <Text style={styles.searchIcon}>🔍</Text>
+            <TextInput
+              placeholder="Buscar productos..."
+              value={search}
+              onChangeText={setSearch}
+              style={styles.searchInput}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+            />
+          </View>
+        </View>
         <FlatList
           data={CATEGORIES}
           horizontal
@@ -48,6 +91,8 @@ export default function HomeScreen() {
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <ProductCard product={item} onPress={(id) => alert(`Añadir ${id} al carrito (demo local)`)} />}
         contentContainerStyle={styles.list}
+        onRefresh={onRefresh}
+        refreshing={refreshing}
       />
     </ParallaxScrollView>
   );
@@ -85,5 +130,27 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingBottom: 120,
+  },
+  searchRow: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  searchInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e6e6e6',
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    backgroundColor: '#fff',
+  },
+  searchIcon: {
+    fontSize: 16,
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 6,
   },
 });

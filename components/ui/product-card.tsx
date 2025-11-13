@@ -6,6 +6,7 @@ import { Product } from '@/data/products';
 import React, { useState } from 'react';
 import {
     Image,
+    ImageSourcePropType,
     Modal,
     Pressable,
     ScrollView,
@@ -23,12 +24,33 @@ export function ProductCard({ product, onPress }: Props) {
   const { addToCart } = useCart();
   const [modalVisible, setModalVisible] = useState(false);
 
+  const ASSET_MAP: Record<string, ImageSourcePropType> = {
+    'partial-react-logo.png': require('@/assets/images/partial-react-logo.png'),
+    'react-logo.png': require('@/assets/images/react-logo.png'),
+    'logo.png': require('@/assets/images/logo.png'),
+    'camion.png': require('@/assets/images/camion.png'),
+    'casa.png': require('@/assets/images/casa.png'),
+  };
+
+  function resolveImage(img?: string): ImageSourcePropType {
+    try {
+      if (!img) return ASSET_MAP['partial-react-logo.png'];
+      if (img.startsWith('http') || img.startsWith('file:')) return { uri: img };
+      if (ASSET_MAP[img]) return ASSET_MAP[img];
+      const withExt = `${img}.png`;
+      if (ASSET_MAP[withExt]) return ASSET_MAP[withExt];
+    } catch (e) {
+      // ignore
+    }
+    return ASSET_MAP['partial-react-logo.png'];
+  }
+
   return (
     <>
       <Pressable onPress={() => setModalVisible(true)} style={{ marginHorizontal: 12 }}>
         <ThemedView style={styles.card}>
           <View style={styles.row}>
-            <Image source={require('@/assets/images/partial-react-logo.png')} style={styles.image} resizeMode="cover" />
+            <Image source={resolveImage(product.image)} style={styles.image} resizeMode="cover" />
             <View style={styles.info}>
               <ThemedText type="title" style={styles.name}>{product.name}</ThemedText>
               <ThemedText style={styles.origin}>{product.origin}</ThemedText>
@@ -36,6 +58,7 @@ export function ProductCard({ product, onPress }: Props) {
               <ThemedText type="defaultSemiBold" style={styles.price}>
                 ${product.priceCLP.toLocaleString('es-CL')} CLP / kg
               </ThemedText>
+              <ThemedText style={{ marginTop: 6, color: '#444' }}>{product.stockKilos ? `${product.stockKilos} kg disponibles` : 'Sin stock'}</ThemedText>
             </View>
           </View>
 
@@ -63,7 +86,7 @@ export function ProductCard({ product, onPress }: Props) {
           <View style={styles.modalCenter} pointerEvents="box-none">
             <ThemedView style={styles.modalContent}>
             <ScrollView contentContainerStyle={{ padding: 16 }}>
-              <Image source={require('@/assets/images/partial-react-logo.png')} style={styles.largeImage} resizeMode="cover" />
+              <Image source={resolveImage(product.image)} style={styles.largeImage} resizeMode="cover" />
               <View style={styles.largeInfo}>
                 <ThemedText type="title" style={{ marginBottom: 6 }}>{product.name}</ThemedText>
                 <ThemedText style={{ color: BrandColors.lightBrown }}>{product.origin}</ThemedText>
@@ -76,6 +99,8 @@ export function ProductCard({ product, onPress }: Props) {
                 {product.sustainablePractices?.map((p) => (
                   <ThemedText key={p} style={{ marginTop: 6 }}>- {p}</ThemedText>
                 ))}
+                <ThemedText type="subtitle" style={{ marginTop: 16 }}>Stock</ThemedText>
+                <ThemedText style={{ marginTop: 6 }}>{product.stockKilos ? `${product.stockKilos} kg disponibles` : 'Sin stock'}</ThemedText>
               </View>
             </ScrollView>
 

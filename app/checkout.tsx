@@ -1,3 +1,4 @@
+import { updateProduct } from '@/app/lib/products';
 import { initDB, saveOrder } from '@/app/lib/sqlite';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -48,6 +49,18 @@ export default function CheckoutScreen() {
       .catch(() => {});
 
     // clear cart and navigate to order status
+    // decrement stock for each purchased item (persist changes)
+    try {
+      Promise.all(
+        items.map((it) => {
+          const remaining = Math.max(0, (it.product.stockKilos || 0) - it.quantityKg);
+          return updateProduct(it.product.id, { stockKilos: Number(remaining) });
+        })
+      ).catch(() => {});
+    } catch (e) {
+      // ignore stock update errors
+    }
+
     clearCart();
     router.push({ pathname: `/order/${orderId}` } as any);
   }

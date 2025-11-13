@@ -1,12 +1,18 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { useAuth } from '@/context/auth';
+import { isValidPassword, useAuth } from '@/context/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function AccountScreen() {
   const { user, loading, register, login, logout } = useAuth();
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  const next = (params as any)?.next as string | undefined;
+  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -30,6 +36,11 @@ export default function AccountScreen() {
       Alert.alert('Atención', 'Por favor completa nombre, email y contraseña.');
       return;
     }
+    // password policy: 6-8 chars and at least one symbol
+    if (!isValidPassword(password)) {
+      Alert.alert('Atención', 'La contraseña debe tener entre 6 y 8 caracteres y contener al menos un símbolo.');
+      return;
+    }
     if (password !== confirm) {
       Alert.alert('Atención', 'Las contraseñas no coinciden.');
       return;
@@ -40,21 +51,33 @@ export default function AccountScreen() {
     }
 
     setBusy(true);
-  const storedPhone = `+569${digits}`; // normalized storage format without spaces
+    const storedPhone = `+569${digits}`; // normalized storage format without spaces
     const res = await register(name.trim(), email.trim(), password, address.trim(), storedPhone);
     setBusy(false);
-    if (!res.ok) Alert.alert('Error', res.message || 'No se pudo registrar');
+    if (!res.ok) {
+      Alert.alert('Error', res.message || 'No se pudo registrar');
+      return;
+    }
+    // if registration succeeded and a next param exists, redirect there
+    if (next) {
+      router.push(next as any);
+    }
   }
 
   async function handleLogin() {
     setBusy(true);
     const res = await login(email.trim(), password);
     setBusy(false);
-    if (!res.ok) Alert.alert('Error', res.message || 'No se pudo iniciar sesión');
+    if (!res.ok) {
+      Alert.alert('Error', res.message || 'No se pudo iniciar sesión');
+      return;
+    }
+    // successful login: redirect to next if provided
+    if (next) router.push(next as any);
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { paddingTop: 16 + insets.top }]}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
           <ThemedText type="title">Cuenta</ThemedText>
@@ -77,6 +100,14 @@ export default function AccountScreen() {
               }}>
                 <Text style={styles.outlineButtonText}>Verificar almacenamiento</Text>
               </TouchableOpacity>
+              {user?.isAdmin ? (
+                <View style={{ height: 12 }} />
+              ) : null}
+              {user?.isAdmin ? (
+                <TouchableOpacity style={styles.primaryButton} onPress={() => router.push('/admin')}>
+                  <Text style={styles.primaryButtonText}>Ingresar al panel administrativo</Text>
+                </TouchableOpacity>
+              ) : null}
               <View style={{ height: 12 }} />
               <TouchableOpacity style={styles.outlineButton} onPress={() => logout()}>
                 <Text style={styles.outlineButtonText}>Cerrar sesión</Text>
